@@ -11,13 +11,38 @@ const winningCombos = [
   [0, 4, 8],
   [2, 4, 6],
 ];
+
+const scoreKey = "tictactoe.score.v1";
 let currentPlayer = "X";
 let cells = Array(9).fill(null);
 let gameOver = false;
+let score = readScore();
+
+function readScore() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(scoreKey) || "{}");
+    return {
+      X: Number.isInteger(raw.X) && raw.X >= 0 ? raw.X : 0,
+      O: Number.isInteger(raw.O) && raw.O >= 0 ? raw.O : 0,
+      draws: Number.isInteger(raw.draws) && raw.draws >= 0 ? raw.draws : 0,
+    };
+  } catch {
+    return { X: 0, O: 0, draws: 0 };
+  }
+}
+
+function saveScore() {
+  try {
+    localStorage.setItem(scoreKey, JSON.stringify(score));
+  } catch (error) {
+    console.error("Unable to save score", error);
+  }
+}
 
 function setStatus(message, tone = "info") {
   if (!statusElement) return;
-  statusElement.textContent = message;
+  const scoreText = `Score — X: ${score.X} · O: ${score.O} · Draws: ${score.draws}`;
+  statusElement.textContent = `${message} (${scoreText})`;
   statusElement.dataset.tone = tone;
 }
 
@@ -50,8 +75,12 @@ function finishGame(winner) {
   gameOver = true;
   if (winner) {
     winner.combo.forEach((index) => board?.querySelector(`[data-index="${index}"]`)?.classList.add("winning-cell"));
+    score[winner.player] += 1;
+    saveScore();
     setStatus(`Player ${winner.player} wins! Press Reset game to play again.`, "success");
   } else {
+    score.draws += 1;
+    saveScore();
     setStatus("It is a draw. Press Reset game to play again.", "info");
   }
   renderBoard();
